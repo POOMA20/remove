@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Request Account Deletion</title>
+<style>
+  :root{
+    --bg:#0d0b12;
+    --surface:rgba(255,255,255,.045);
+    --surface-2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.09);
+    --line-strong:rgba(255,255,255,.16);
+    --text:#f4f1ec;
+    --muted:#9b93a6;
+    --faint:#6f6880;
+    --danger:#ff3b5c;
+    --danger-2:#ff2442;
+    --amber:#ffb020;
+    --amber-2:#ff8a00;
+    --success:#2dd4a7;
+    --violet:#8b5cf6;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Avenir Next","Segoe UI",Helvetica,Arial,"PingFang SC","Noto Sans Arabic",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    overflow-x:hidden;
+  }
+  ::selection{background:rgba(255,59,92,.35)}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(255,59,92,.45)}
+
+  /* ---------- ambient background ---------- */
+  .ambient{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;will-change:transform}
+  .blob-1{width:420px;height:420px;background:radial-gradient(circle,#ff3b5c 0%,transparent 70%);top:-140px;left:-120px;animation:drift1 22s ease-in-out infinite alternate}
+  .blob-2{width:380px;height:380px;background:radial-gradient(circle,#ff8a00 0%,transparent 70%);bottom:-160px;right:-120px;opacity:.32;animation:drift2 26s ease-in-out infinite alternate}
+  .blob-3{width:300px;height:300px;background:radial-gradient(circle,#8b5cf6 0%,transparent 70%);top:40%;left:60%;opacity:.22;animation:drift3 30s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(70px,60px) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-60px,-70px) scale(1.1)}}
+  @keyframes drift3{to{transform:translate(-90px,40px) scale(.9)}}
+  .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E")}
+
+  /* ---------- shell ---------- */
+  .shell{position:relative;z-index:2;max-width:430px;margin:0 auto;min-height:100%;
+    padding:22px 20px calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+  [dir="rtl"] .shell{direction:rtl;text-align:right}
+
+  .topbar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:26px;
+    animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .lang-toggle{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+  .lang-toggle button{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;
+    padding:5px 12px;border-radius:999px;cursor:pointer;transition:all .25s;font-family:inherit}
+  .lang-toggle button.on{background:linear-gradient(135deg,rgba(255,59,92,.9),rgba(255,138,0,.9));color:#fff;
+    box-shadow:0 2px 10px rgba(255,59,92,.3)}
+  .lang-toggle button:not(.on):hover{color:var(--text)}
+
+  /* ---------- hero ---------- */
+  .hero{margin-bottom:22px;animation:rise .6s .06s cubic-bezier(.2,.7,.2,1) both}
+  .hero-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;margin-bottom:16px;
+    background:linear-gradient(145deg,rgba(255,59,92,.18),rgba(255,138,0,.10));
+    border:1px solid rgba(255,59,92,.3);box-shadow:0 8px 28px rgba(255,59,92,.18), inset 0 1px 0 rgba(255,255,255,.08)}
+  .hero-icon svg{width:26px;height:26px;stroke:var(--danger)}
+  h1{font-size:26px;line-height:1.25;font-weight:800;letter-spacing:-.3px;
+    background:linear-gradient(100deg,#fff 30%,#ffc9a3 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tips{margin-top:10px;font-size:13.5px;line-height:1.65;color:var(--muted);font-weight:400}
+
+  /* ---------- steps ---------- */
+  .steps{display:flex;align-items:center;gap:8px;margin:20px 0 22px;animation:rise .6s .12s cubic-bezier(.2,.7,.2,1) both}
+  .step{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:var(--faint);transition:color .3s;white-space:nowrap}
+  .step .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+    border:1.5px solid var(--line-strong);color:var(--faint);transition:all .3s;flex:none}
+  .step.on{color:var(--text)}
+  .step.on .dot{border-color:var(--amber);color:var(--amber);box-shadow:0 0 12px rgba(255,176,32,.35)}
+  .step.done{color:var(--success)}
+  .step.done .dot{border-color:var(--success);background:rgba(45,212,167,.14);color:var(--success);box-shadow:none}
+  .step-bar{flex:1;height:1.5px;background:var(--line);border-radius:2px;overflow:hidden;min-width:12px}
+  .step-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--success),var(--amber));transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .step-bar.fill i{width:100%}
+
+  /* ---------- card / fields ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 18px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.05);
+    animation:rise .6s .18s cubic-bezier(.2,.7,.2,1) both}
+  .field-label{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+  [dir="rtl"] .field-label{letter-spacing:0}
+  .input-wrap{position:relative;display:flex;align-items:center}
+  .input-wrap input{
+    width:100%;height:52px;padding:0 44px;border-radius:12px;border:1.5px solid var(--line);
+    background:rgba(0,0,0,.28);color:var(--text);font-size:15.5px;font-weight:600;font-family:inherit;
+    transition:border-color .25s, box-shadow .25s, background .25s;outline:none}
+  [dir="rtl"] .input-wrap input{text-align:right}
+  .input-wrap input::placeholder{color:var(--faint);font-weight:400}
+  .input-wrap input:focus{border-color:rgba(255,176,32,.65);box-shadow:0 0 0 3px rgba(255,176,32,.14);background:rgba(0,0,0,.4)}
+  .icon-btn{position:absolute;inset-inline-end:8px;width:34px;height:34px;border-radius:9px;border:0;cursor:pointer;
+    display:grid;place-items:center;background:transparent;color:var(--faint);transition:all .2s}
+  .icon-btn:hover{background:var(--surface-2);color:var(--text)}
+  .icon-btn svg{width:16px;height:16px;stroke:currentColor}
+  .clear-btn{inset-inline-end:44px;display:none}
+  .clear-btn.show{display:grid}
+  .search-btn{background:linear-gradient(135deg,rgba(255,176,32,.2),rgba(255,138,0,.2));color:var(--amber)}
+  .search-btn:hover{background:linear-gradient(135deg,rgba(255,176,32,.35),rgba(255,138,0,.35));color:#ffd58a}
+
+  /* ---------- user card ---------- */
+  .user-box{display:none;align-items:center;gap:13px;margin-top:16px;padding:13px 14px;border-radius:13px;
+    background:linear-gradient(120deg,rgba(45,212,167,.09),rgba(139,92,246,.07));
+    border:1px solid rgba(45,212,167,.28);position:relative;overflow:hidden}
+  .user-box.show{display:flex;animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+  .avatar{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;
+    border:2px solid rgba(45,212,167,.6);box-shadow:0 0 0 3px rgba(45,212,167,.12);background:#221d2c}
+  .user-meta{flex:1;min-width:0}
+  .user-meta .nick{font-size:15.5px;font-weight:700;color:var(--text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .user-meta .uid{font-size:12.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+  .found-badge{flex:none;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--success);
+    background:rgba(45,212,167,.13);border:1px solid rgba(45,212,167,.35);padding:4px 9px;border-radius:999px}
+  .found-badge svg{width:11px;height:11px;stroke:var(--success)}
+
+  .divider{height:1px;background:linear-gradient(90deg,transparent,var(--line-strong),transparent);margin:20px 0}
+
+  /* ---------- verify row ---------- */
+  .verify-row{display:flex;gap:10px}
+  .verify-row .input-wrap{flex:1}
+  .verify-row input{padding-inline-end:14px}
+  .send-btn{flex:none;min-width:104px;height:52px;border:0;border-radius:12px;cursor:pointer;
+    font-family:inherit;font-size:14.5px;font-weight:700;color:#3a2200;
+    background:linear-gradient(120deg,var(--amber),var(--amber-2));
+    box-shadow:0 6px 18px rgba(255,138,0,.28);opacity:.4;pointer-events:none;
+    transition:opacity .3s, transform .15s, box-shadow .3s;font-variant-numeric:tabular-nums}
+  .send-btn.active{opacity:1;pointer-events:auto}
+  .send-btn.active:hover{transform:translateY(-1px);box-shadow:0 9px 24px rgba(255,138,0,.4)}
+  .send-btn.active:active{transform:translateY(0) scale(.98)}
+  .send-btn.counting{opacity:.55;pointer-events:none;background:var(--surface-2);color:var(--muted);box-shadow:none;
+    border:1.5px solid var(--line-strong)}
+
+  /* ---------- apply ---------- */
+  .apply-btn{width:100%;height:58px;margin-top:24px;border:0;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;
+    background:linear-gradient(120deg,var(--danger),var(--danger-2) 60%,#c40f3a);
+    box-shadow:0 10px 30px rgba(255,36,66,.35), inset 0 1px 0 rgba(255,255,255,.25);
+    opacity:.38;pointer-events:none;transition:opacity .3s, transform .15s, box-shadow .3s;
+    display:flex;align-items:center;justify-content:center;gap:9px}
+  .apply-btn svg{width:18px;height:18px;stroke:#fff}
+  .apply-btn.active{opacity:1;pointer-events:auto}
+  .apply-btn.active:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(255,36,66,.5), inset 0 1px 0 rgba(255,255,255,.25)}
+  .apply-btn.active:active{transform:translateY(0) scale(.985)}
+
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+  /* ---------- loading ---------- */
+  .loading{position:fixed;inset:0;z-index:60;display:none;place-items:center;
+    background:rgba(10,8,14,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  .loading.show{display:grid}
+  .spinner{width:52px;height:52px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.12);border-top-color:var(--amber);border-right-color:var(--danger);
+    animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- modal ---------- */
+  .modal-scrim{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:24px;
+    background:rgba(10,8,14,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .modal-scrim.show{display:grid;animation:fadein .2s both}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .modal{width:100%;max-width:330px;background:#1a1622;border:1px solid var(--line-strong);border-radius:20px;
+    padding:26px 22px 20px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6);
+    animation:pop .35s cubic-bezier(.2,.9,.3,1.15) both}
+  .modal-icon{width:52px;height:52px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center}
+  .modal-icon svg{width:26px;height:26px}
+  .modal-icon.ok{background:rgba(45,212,167,.14);border:1px solid rgba(45,212,167,.4)}
+  .modal-icon.ok svg{stroke:var(--success)}
+  .modal-icon.warn{background:rgba(255,176,32,.13);border:1px solid rgba(255,176,32,.4)}
+  .modal-icon.warn svg{stroke:var(--amber)}
+  .modal-msg{font-size:14.5px;line-height:1.6;color:var(--text);font-weight:600;margin-bottom:20px;word-break:break-word}
+  .modal-ok{width:100%;height:46px;border:0;border-radius:12px;cursor:pointer;font-family:inherit;
+    font-size:15px;font-weight:700;color:#fff;background:linear-gradient(120deg,var(--danger),var(--amber-2));
+    box-shadow:0 6px 18px rgba(255,59,92,.3);transition:transform .15s}
+  .modal-ok:hover{transform:translateY(-1px)}
+  .modal-ok:active{transform:scale(.98)}
+  button:focus:not(:focus-visible){outline:none}
+  button:focus-visible{outline:2px solid rgba(255,176,32,.8);outline-offset:2px}
+
+  @media (max-width:360px){
+    .send-btn{min-width:88px;font-size:13px}
+    h1{font-size:23px}
+    .step span{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="shell" id="shell">
+    <header class="topbar">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="en-US">English</button>
+        <button type="button" data-lang="ar-SA">بالعربية</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <line x1="17" y1="8" x2="22" y2="13"/><line x1="22" y1="8" x2="17" y2="13"/>
+        </svg>
+      </div>
+      <h1 data-i18n="str_account_cancel_1"></h1>
+      <p class="tips" data-i18n="str_account_cancel_2"></p>
+    </section>
+
+    <div class="steps" aria-hidden="true">
+      <div class="step" id="step1"><span class="dot">1</span><span data-i18n="step_1"></span></div>
+      <div class="step-bar" id="bar1"><i></i></div>
+      <div class="step" id="step2"><span class="dot">2</span><span data-i18n="step_2"></span></div>
+      <div class="step-bar" id="bar2"><i></i></div>
+      <div class="step" id="step3"><span class="dot">3</span><span data-i18n="step_3"></span></div>
+    </div>
+
+    <main class="card">
+      <div class="field-label" data-i18n="str_account_cancel_3"></div>
+      <div class="input-wrap">
+        <input id="uidInput" type="text" autocomplete="off" inputmode="numeric" data-i18n-ph="str_account_cancel_4" />
+        <button type="button" class="icon-btn clear-btn" id="clearBtn" aria-label="Clear">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" opacity=".25"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+        </button>
+        <button type="button" class="icon-btn search-btn" id="searchBtn" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+      </div>
+
+      <div class="user-box" id="userBox">
+        <img class="avatar" id="avatarImg" alt="" />
+        <div class="user-meta">
+          <div class="nick" id="userNick"></div>
+          <div class="uid" id="userUid"></div>
+        </div>
+        <span class="found-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span data-i18n="badge_found"></span>
+        </span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field-label" data-i18n="str_account_cancel_5"></div>
+      <div class="verify-row">
+        <div class="input-wrap">
+          <input id="codeInput" type="text" autocomplete="one-time-code" data-i18n-ph="str_account_cancel_6" />
+        </div>
+        <button type="button" class="send-btn" id="sendBtn"></button>
+      </div>
+
+      <button type="button" class="apply-btn" id="applyBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <span data-i18n="str_special_id_5"></span>
+      </button>
+    </main>
+  </div>
+
+  <div class="loading" id="loading"><div class="spinner"></div></div>
+
+  <div class="modal-scrim" id="modalScrim" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-icon" id="modalIcon"></div>
+      <div class="modal-msg" id="modalMsg"></div>
+      <button type="button" class="modal-ok" id="modalOk"></button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===== 与原站一致的请求配置（仅域名更换，路由/参数/头不变） ===== */
+  var API_BASE = "https://fapi.vaalm.xin/fpp";
+  var SUCCESS_CODE = [200, 100, 0, 201, 1200];
+  var REQUEST_TIMEOUT = 50000;
+  var CONTENT_TYPE = "application/x-www-form-urlencoded;charset=UTF-8";
+  var SYSTEM = 2;
+
+  var I18N = {
+    "en-US": {
+      str_account_cancel_1: "Request Account Deletion",
+      str_account_cancel_2: "Please log in to your account in the app. We will send a verification code to your account. Once the information is verified, your account will be automatically deleted.",
+      str_account_cancel_3: "ID",
+      str_account_cancel_4: "Enter ID",
+      str_account_cancel_5: "Verification Code",
+      str_account_cancel_6: "Enter verification code",
+      str_account_cancel_7: "Verification code sent successfully",
+      str_guild_24: "Operation succeeded",
+      str_recharge_agent_2: "Send",
+      str_special_id_5: "Apply",
+      step_1: "Identity", step_2: "Code", step_3: "Submit",
+      badge_found: "Verified", ok: "OK"
+    },
+    "ar-SA": {
+      str_account_cancel_1: "طلب حذف الحساب",
+      str_account_cancel_2: "يرجى تسجيل الدخول إلى حسابك داخل التطبيق، وسنرسل رمز تحقق إلى حسابك. بعد تأكيد المعلومات المطلوبة، سيتم حذف حسابك تلقائيًا.",
+      str_account_cancel_3: "ايدي",
+      str_account_cancel_4: "أدخل الايدي",
+      str_account_cancel_5: "رمز التحقق",
+      str_account_cancel_6: "أدخل رمز التحقق",
+      str_account_cancel_7: "تم إرسال رمز التحقق بنجاح",
+      str_guild_24: "تمت العملية بنجاح",
+      str_recharge_agent_2: "ارسال",
+      str_special_id_5: "طلب",
+      step_1: "الهوية", step_2: "الرمز", step_3: "إرسال",
+      badge_found: "موثّق", ok: "حسنًا"
+    }
+  };
+  var LANG_TYPE = { "en-US": "English", "ar-SA": "بالعربية" };
+
+  var DEFAULT_AVATAR = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#2a2436"/><circle cx="50" cy="38" r="17" fill="#5b5370"/><path d="M18 92c4-20 17-28 32-28s28 8 32 28z" fill="#5b5370"/></svg>'
+  );
+
+  var lang = localStorage.getItem("lang") || "en-US";
+  if (!I18N[lang]) lang = "en-US";
+
+  var state = { uid: "", verifyCode: "", user: null, countdown: 0 };
+  var countdownTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var uidInput = $("uidInput"), codeInput = $("codeInput"),
+      clearBtn = $("clearBtn"), searchBtn = $("searchBtn"),
+      userBox = $("userBox"), avatarImg = $("avatarImg"),
+      userNick = $("userNick"), userUid = $("userUid"),
+      sendBtn = $("sendBtn"), applyBtn = $("applyBtn"),
+      loading = $("loading"),
+      modalScrim = $("modalScrim"), modalIcon = $("modalIcon"),
+      modalMsg = $("modalMsg"), modalOk = $("modalOk");
+
+  function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N["en-US"][key] || key; }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar-SA" ? "rtl" : "ltr";
+    document.title = t("str_account_cancel_1");
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+      el.placeholder = t(el.getAttribute("data-i18n-ph"));
+    });
+    document.querySelectorAll(".lang-toggle button").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-lang") === lang);
+    });
+    modalOk.textContent = t("ok");
+    render();
+  }
+
+  document.querySelectorAll(".lang-toggle button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      lang = b.getAttribute("data-lang");
+      localStorage.setItem("lang", lang);
+      applyLang();
+    });
+  });
+
+  /* ===== 请求封装：POST + form-urlencoded + system/baseURL 头，50s 超时 ===== */
+  function request(path, data) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, REQUEST_TIMEOUT);
+    return fetch(API_BASE + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": CONTENT_TYPE,
+        "system": String(SYSTEM),
+        "baseURL": API_BASE
+      },
+      body: new URLSearchParams(data).toString(),
+      signal: ctrl.signal
+    }).then(function (res) {
+      return res.json();
+    }).then(function (body) {
+      if (SUCCESS_CODE.indexOf(body.code) > -1) return body;
+      if (body.code === 1604) showAlert(body.msg, "warn");
+      console.log(body.msg || ("后端接口" + body.code + "异常"), "error");
+      return Promise.reject("请求异常拦截:" + JSON.stringify({ url: path, code: body.code, msg: body.msg }));
+    }).finally(function () {
+      clearTimeout(timer);
+    });
+  }
+
+  function setLoading(on) { loading.classList.toggle("show", !!on); }
+
+  var ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  var ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><line x1="12" y1="10" x2="12" y2="14.5"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>';
+
+  function showAlert(msg, kind) {
+    modalIcon.className = "modal-icon " + (kind === "ok" ? "ok" : "warn");
+    modalIcon.innerHTML = kind === "ok" ? ICON_OK : ICON_WARN;
+    modalMsg.textContent = msg;
+    modalScrim.classList.add("show");
+    modalOk.focus();
+  }
+  modalOk.addEventListener("click", function () { modalScrim.classList.remove("show"); });
+  modalScrim.addEventListener("click", function (e) {
+    if (e.target === modalScrim) modalScrim.classList.remove("show");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") modalScrim.classList.remove("show");
+    if (e.key === "Enter" && modalScrim.classList.contains("show")) modalScrim.classList.remove("show");
+  });
+
+  function avatarUrl(url) {
+    if (!url) return DEFAULT_AVATAR;
+    return url + "?x-oss-process=image/resize,w_180,m_lfit";
+  }
+  avatarImg.addEventListener("error", function () {
+    if (avatarImg.src !== DEFAULT_AVATAR) avatarImg.src = DEFAULT_AVATAR;
+  });
+
+  /* ===== 渲染 ===== */
+  function render() {
+    clearBtn.classList.toggle("show", !!state.uid);
+
+    var hasUser = !!(state.user && state.user.uid);
+    userBox.classList.toggle("show", hasUser);
+    if (hasUser) {
+      var src = avatarUrl(state.user.avatar);
+      if (avatarImg.getAttribute("src") !== src) avatarImg.src = src;
+      userNick.textContent = state.user.nick || "";
+      userUid.textContent = "UID: " + state.user.uid;
+    }
+
+    if (state.countdown > 0) {
+      sendBtn.textContent = state.countdown + " s";
+      sendBtn.className = "send-btn counting";
+    } else {
+      sendBtn.textContent = t("str_recharge_agent_2");
+      sendBtn.className = "send-btn" + (hasUser ? " active" : "");
+    }
+
+    var canApply = hasUser && !!state.verifyCode;
+    applyBtn.classList.toggle("active", canApply);
+
+    var s1 = $("step1"), s2 = $("step2"), s3 = $("step3");
+    s1.className = "step " + (hasUser ? "done" : "on");
+    s2.className = "step " + (hasUser ? (state.verifyCode ? "done" : "on") : "");
+    s3.className = "step " + (canApply ? "on" : "");
+    $("bar1").classList.toggle("fill", hasUser);
+    $("bar2").classList.toggle("fill", !!(hasUser && state.verifyCode));
+  }
+
+  /* ===== 业务逻辑（与原站一致） ===== */
+  function searchUser() {
+    if (!state.uid) { showAlert(t("str_account_cancel_4"), "warn"); return; }
+    setLoading(true);
+    request("/website/search-valid-user", { uid: state.uid }).then(function (res) {
+      setLoading(false);
+      console.log("code", res.code, "data", res.data, "msg", res.msg);
+      if (res.code === 1200) showAlert(res.msg, "warn");
+      if (res.code !== 200 && res.code !== 0) return;
+      state.user = res.data;
+      render();
+    }).catch(function (err) {
+      state.user = null;
+      setLoading(false);
+      console.log(err);
+      render();
+    });
+  }
+
+  function sendCode() {
+    if (!(state.user && state.user.uid)) { showAlert(t("str_account_cancel_4"), "warn"); return; }
+    if (state.countdown > 0) return;
+    setLoading(true);
+    request("/website/send-remove-account-verify-code", { uid: state.user.uid }).then(function (res) {
+      setLoading(false);
+      if (res.code === 1200) showAlert(res.msg, "warn");
+      if (res.code !== 200 && res.code !== 0) return;
+      if (res.data) {
+        state.countdown = res.data;
+        if (countdownTimer) clearInterval(countdownTimer);
+        if (state.countdown > 0) {
+          countdownTimer = setInterval(function () {
+            if (state.countdown > 0) { state.countdown--; render(); }
+            else clearInterval(countdownTimer);
+          }, 1000);
+        }
+        showAlert(t("str_account_cancel_7"), "ok");
+      }
+      render();
+    }).catch(function (err) {
+      setLoading(false);
+      console.log(err);
+    });
+  }
+
+  function removeAccount() {
+    if (!(state.user && state.user.uid && state.verifyCode)) return;
+    setLoading(true);
+    request("/website/remove-account", { uid: state.user.uid, verifyCode: state.verifyCode }).then(function (res) {
+      setLoading(false);
+      if (res.code === 1200) showAlert(res.msg, "warn");
+      if (res.code !== 200 && res.code !== 0) return;
+      state.user = {};
+      showAlert(t("str_guild_24"), "ok");
+      render();
+    }).catch(function (err) {
+      setLoading(false);
+      console.log(err);
+    });
+  }
+
+  /* ===== 事件绑定 ===== */
+  uidInput.addEventListener("input", function () { state.uid = uidInput.value.trim(); render(); });
+  uidInput.addEventListener("keyup", function (e) { if (e.key === "Enter") searchUser(); });
+  searchBtn.addEventListener("click", searchUser);
+  clearBtn.addEventListener("click", function () {
+    state.uid = ""; uidInput.value = ""; state.user = null; render(); uidInput.focus();
+  });
+  codeInput.addEventListener("input", function () { state.verifyCode = codeInput.value.trim(); render(); });
+  sendBtn.addEventListener("click", sendCode);
+  applyBtn.addEventListener("click", removeAccount);
+
+  applyLang();
+})();
+</script>
+</body>
+</html>
